@@ -1,0 +1,5 @@
+PWD C:/Users/clair/Dropbox/my_paper/Thèse Landry Yoboua ANGOUA/3ème papier - XP/Supplementary Material/Experimental Instructions and Screens
+INPUT c:/texlive/2024/texmf.cnf
+INPUT c:/texlive/2024/texmf-dist/web2c/texmf.cnf
+INPUT c:/texlive/2024/texmf-var/web2c/pdftex/pdflatex.fmt
+INPUT supplementary_material_Experimental_Interface_and_Instructions.tex

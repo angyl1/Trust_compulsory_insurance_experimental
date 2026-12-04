@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper,fleqn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{luainputenc}
+\usepackage{bm}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{ulem}
+\usepackage[round,sort&compress]{natbib}
+\usepackage{natbib}
+\bibliographystyle{abbrvnat}
+\setcitestyle{authoryear,open={(},close={)}} 
+\usepackage{amsfonts}
+\usepackage{enumerate}
+\usepackage{tikz}
+\usepackage[english]{babel}
+\usepackage{hyperref}
+\usepackage[font=footnotesize,labelfont=bf]{subcaption}
+\usepackage{caption}
+\usepackage{supertabular}
+\usepackage{tabularx}
+\usepackage{float}
+\restylefloat{table}
+\usepackage{dsfont}
+\usepackage{fancyvrb} 
+\usepackage{verbatim} 
+\usepackage{url} 
+\usepackage{svg}
+\usepackage{lscape}
+\usepackage{rotating,caption,booktabs}
+\usepackage{varwidth}
+\usepackage{pifont} 
+\usepackage{longtable}
+\usepackage{bbold}
+\usepackage{pdfpages}
+\usepackage{float}
+\usepackage{pifont}
+\usepackage{pdflscape}
+\usepackage{longtable}
+\usepackage{eurosym}
+ \usepackage{booktabs}
+ \usepackage{array}
+ \usepackage{makecell}  % optional, for cleaner header cells
+ \usepackage{caption}
+  \usepackage{booktabs}
+ \usepackage{array}
+ \usepackage{enumitem}
+ \usepackage{mdframed}   % for the boxed welcome/instruction screens
+ \usepackage{geometry}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{array}
+ \usepackage{multirow}
+ \usepackage{caption}
+
+\newcommand{\cmark}{\ding{51}}  
+\newcommand{\xmark}{\ding{55}}  
+
+\makeatletter
+
+
+\setlength{\textheight}{22.5cm}
+\setlength{\textwidth}{15.5cm}
+\setlength{\topmargin}{-1.2cm}
+\setlength{\leftmargin}{0.3cm}
+\hoffset 6pt
+\setlength{\oddsidemargin}{0cm}
+\linespread{1.3}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{\baselineskip}
+
+\begin{document}
+
+
+
+\title{Supplementary Material: Data Description for \\ 
+Trust, Compulsory Insurance, and Coverage Choices: Experimental Evidence from Cote d'Ivoire}
+
+\author{\vspace{2cm} Yoboua Angoua\thanks{Corresponding author: landry.angoua@ensea.ed.ci; Ecole Nationale Supérieure de Statistique et d’Economie Appliquée (ENSEA), Abidjan, Cote d’Ivoire; ORCID: 0009-0001-1212-4145}, Claire Mouminoux\thanks{ Universit\'e de Strasbourg, Universit\'e de Lorraine, CNRS, INRAE, AgroParisTech, BETA, Strasbourg, France; ORCID: 0000-0003-0649-0787}}
+\date{\vspace{-2cm}April 2026\vspace{-1cm}}
+
+\maketitle
+
+
+\section*{Data description}
+
+This supplementary material describes the datasets collected as part of the laboratory experiment presented in the article \textit{Trust, Compulsory Insurance, and Coverage Choices: Experimental Evidence from Cote d'Ivoire.}
+
+The data consist of two main datasets:
+
+\begin{itemize}
+\item \textbf{player dataset}: contains individual-level information collected (e.g., socio-demographic characteristics, risk preferences, time preferences, attitudes toward insurance, treatment condition, etc.). Each row corresponds to one participant.
+
+\item \textbf{player\_round dataset}: contains round-level decisions from Part 1 of the experiment. Each row corresponds to one decision made by a participant in a given round, including insurance choices, round parameters (probability of loss, loss rate, loading factor), etc.
+\end{itemize}
+
+\begin{longtable}{|p{7cm}|p{9cm}|}
+\caption{Description of Variables}\label{table:variables_description} \\
+\hline
+\multicolumn{2}{|c|}{\textbf{\large Database 1: Participant Characteristics (player.csv)}} \\
+\hline
+\textbf{Variable name} & \textbf{Description} \\
+\hline
+\endfirsthead
+
+\hline
+\textbf{Variable name} & \textbf{Description} \\
+\hline
+\endhead
+
+player\_id & Unique participant identifier \\
+\hline
+Treatment & Treatment received: "Insurance", "Mandatory Insurance", "Insurance Decontextualized" \\
+\hline
+participant.code & Participant code on the experimental platform \\
+\hline
+session.code & Session code on the experimental platform \\
+\hline
+session.label & Name of the experimental session \\
+\hline
+Marital\_status & Marital status ("Single", "Married", "Widowed") \\
+\hline
+Number\_of\_children & Number of children (integer) \\
+\hline
+Socio\_category\_1 & Socio-professional category (detailed classification): "Other (family worker, apprentice)","Middle management","Senior management","Students","Retired","Non-working","Do not know","Skilled worker or employee","Unskilled worker or employee","Self-employed worker"\\
+\hline
+Socio\_category\_2 & Socio-professional category (broad classification): "Supervisors","Executives","Students","Non-executives","Non-working persons"\\
+\hline
+Employer\_type & Type of employer: "public", "private", "self-employed", "other" \\
+\hline
+Monthly\_income & Monthly income category: "0 to 720 000 FCFA","720 000 tu 1 440 000","1 440 000 to 6 000 000 FCFA","greater 6 000 000 FCFA" \\
+\hline
+Age & Declared age of the participant (integer) \\
+\hline
+Education & Education level: "Secondary", "Bachelor", "Master, PhD" \\
+\hline
+Gender & Gender: "Male", "Female" \\
+\hline
+Household\_size & Number of people living with you in your home: "0-5", "6-10", ">10" \\
+\hline
+Sector & Multiple choice sector of activity among: "Administration", "Legal services", "Agriculture and agrifood", "Insurance", "Other", "Banking and finance", "Building and construction", "Communication and media", "Education and training", "Pharmaceutical industry", "Information technology and information systems", "Marketing and advertising", "Telecommunications" \\
+\hline
+Home\_insurance & "0" if no, "1" if yes, to the question: do you have home insurance? \\
+\hline
+Home\_insurance\_payer & Who pays for this insurance? "Myself", "Head of household", "Another household member", "My employer", "Other" \\
+\hline
+Health\_insurance & "0" if no, "1" if yes, to the question: do you have health insurance? \\
+\hline
+Health\_insurance\_payer & Who pays for this insurance? "Myself", "Head of household", "Another household member", "My employer", "Other" \\
+\hline
+Retirement\_savings\_insurance & "0" if no, "1" if yes, to the question: do you have retirement or savings insurance? \\
+\hline
+Retirement\_savings\_insurance\_payer & Who pays for this insurance? "Myself", "Head of household", "Another household member", "My employer", "Other" \\
+\hline
+Life\_insurance\_mixed\_education & "0" if no, "1" if yes, to the question: do you have life, death, mixed, or education insurance? \\
+\hline
+Life\_insurance\_mixed\_education\_payer & Who pays for this insurance? "Myself", "Head of household", "Another household member", "My employer", "Other" \\
+\hline
+Opinion\_insurance\_industry & What is your opinion of the insurance industry? (Likert scale: 1 very bad, 9 very good) \\
+\hline
+Opinion\_banking\_industry & What is your opinion of the banking industry? (Likert scale: 1 very bad, 9 very good) \\
+\hline
+Opinion\_telecom\_industry & What is your opinion of the telecommunications industry? (Likert scale: 1 very bad, 9 very good) \\
+\hline
+Risk\_aversion\_1 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 10\% probability or lose 1,850 with a 90\% probability. Option B: lose 0 with a 10\% probability or lose 3,000 with a 90\% probability. \\
+\hline
+Risk\_aversion\_2 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 20\% probability or lose 1,850 with an 80\% probability. Option B: lose 0 with a 20\% probability or lose 3,000 with an 80\% probability. \\
+\hline
+Risk\_aversion\_3 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 30\% probability or lose 1,850 with a 70\% probability. Option B: lose 0 with a 30\% probability or lose 3,000 with a 70\% probability. \\
+\hline
+Risk\_aversion\_4 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 40\% probability or lose 1,850 with a 60\% probability. Option B: lose 0 with a 40\% probability or lose 3,000 with a 60\% probability. \\
+\hline
+Risk\_aversion\_5 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 50\% probability or lose 1,850 with a 50\% probability. Option B: lose 0 with a 50\% probability or lose 3,000 with a 50\% probability. \\
+\hline
+Risk\_aversion\_6 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 60\% probability or lose 1,850 with a 40\% probability. Option B: lose 0 with a 60\% probability or lose 3,000 with a 40\% probability. \\
+\hline
+Risk\_aversion\_7 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 70\% probability or lose 1,850 with a 30\% probability. Option B: lose 0 with a 70\% probability or lose 3,000 with a 30\% probability. \\
+\hline
+Risk\_aversion\_8 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with an 80\% probability or lose 1,850 with a 20\% probability. Option B: lose 0 with an 80\% probability or lose 3,000 with a 20\% probability. \\
+\hline
+Risk\_aversion\_9 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 90\% probability or lose 1,850 with a 10\% probability. Option B: lose 0 with a 90\% probability or lose 3,000 with a 10\% probability. \\
+\hline
+Risk\_aversion\_10 & "0" if Option A, "1" if Option B, with an initial endowment of 3,000 FCFA. Option A: lose 1,200 with a 100\% probability or lose 1,850 with a 0\% probability. Option B: lose 0 with a 100\% probability or lose 3,000 with a 0\% probability. \\
+\hline
+Time\_preference\_1 & Choice between 100,000 FCFA today or 101,000 FCFA in 1 year \\
+\hline
+Time\_preference\_2 & Choice between 100,000 FCFA today or 105,000 FCFA in 1 year \\
+\hline
+Time\_preference\_3 & Choice between 100,000 FCFA today or 110,000 FCFA in 1 year \\
+\hline
+Time\_preference\_4 & Choice between 100,000 FCFA today or 115,000 FCFA in 1 year \\
+\hline
+Time\_preference\_5 & Choice between 100,000 FCFA today or 120,000 FCFA in 1 year \\
+\hline
+\multicolumn{2}{|c|}{\textbf{\large Database 2: Decisions by Round (player\_round.csv)}} \\
+\hline
+player\_id & Unique participant identifier \\
+\hline
+Treatment & Treatment received \\
+\hline
+Round & Period number (from 1 to 24) \\
+\hline
+Wealth & Wealth exposed to risk during the period \\
+\hline
+Loss\_probability & Probability of loss during the period \\
+\hline
+Loss\_rate & Loss rate during the period (percentage of wealth) \\
+\hline
+Loss\_amount & Monetary loss during the period \\
+\hline
+Loading\_factor & Markup on insurance premiums during the period \\
+\hline
+Coverage\_choice & Participant’s insurance coverage choice (percentage): 0, 0.5 or 1 in "Insurance" and "Insurance Decontextualized" treatments and 0.5 or 1 in "Mandatory Insurance" \\
+\hline
+
+\end{longtable}
+
+
+\end{document}

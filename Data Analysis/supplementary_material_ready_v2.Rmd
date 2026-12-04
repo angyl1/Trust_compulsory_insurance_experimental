@@ -1,0 +1,852 @@
+---
+title: "Supplementary Material: Reproduction of Results for Trust, Compulsory Insurance, and Coverage Choices: Experimental Evidence from Cote d'Ivoire"
+author: "Yoboua Angoua and Claire Mouminoux"
+date: "Juillet 2026"
+output:
+  pdf_document:
+    toc: yes
+    toc_depth: 3
+    latex_engine: xelatex
+  html_document:
+    toc: yes
+    toc_depth: 3
+    number_sections: yes
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+# Introduction
+
+This supplementary material provides a reproducible R Markdown workflow for the statistical results reported in the article *Trust, Compulsory Insurance, and Coverage Choices: Experimental Evidence from Cote d'Ivoire*. It follows the logic of the original analysis script and reproduces the descriptive statistics, treatment comparisons, and regression models discussed in the manuscript.
+
+The document assumes that the two raw data files below are stored in the same folder as this R Markdown file:
+
+- `player.csv`
+- `player_round.csv`
+
+# Packages
+
+```{r packages}
+library(data.table)
+library(knitr)
+library(lmtest)
+library(sandwich)
+library(fwildclusterboot) 
+```
+
+# Data import
+
+```{r data-import}
+player <- fread(
+  "player.csv",
+  sep = ";",
+#  encoding = "UTF-8"
+    encoding = "Latin-1"
+)
+
+player_round <- fread(
+  "player_round.csv",
+  sep = ";",
+ # encoding = "UTF-8"
+  encoding = "Latin-1"
+)
+```
+
+# Construction of additional variables
+
+## Time preferences
+
+```{r pref-temp}
+player$Pref_temp <- 0
+
+player$Pref_temp <- ifelse(player$preference_temporelle1 != "100 000 FCFA aujourd'hui" & player$Pref_temp == 0, 1, player$Pref_temp)
+player$Pref_temp <- ifelse(player$preference_temporelle2 != "100 000 FCFA aujourd'hui" & player$Pref_temp == 0, 2, player$Pref_temp)
+player$Pref_temp <- ifelse(player$preference_temporelle3 != "100 000 FCFA aujourd'hui" & player$Pref_temp == 0, 3, player$Pref_temp)
+player$Pref_temp <- ifelse(player$preference_temporelle4 != "100 000 FCFA aujourd'hui" & player$Pref_temp == 0, 4, player$Pref_temp)
+player$Pref_temp <- ifelse(player$preference_temporelle5 != "100 000 FCFA aujourd'hui" & player$Pref_temp == 0, 5, player$Pref_temp)
+player$Pref_temp <- ifelse(player$Pref_temp == 0, 6, player$Pref_temp)
+
+table(player$Pref_temp)
+```
+
+## Risk aversion
+
+```{r risk-aversion}
+player$Risk_Aversion <- 0
+
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_1  == 1 & player$Risk_Aversion == 0,  1,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_2  == 1 & player$Risk_Aversion == 0,  2,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_3  == 1 & player$Risk_Aversion == 0,  3,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_4  == 1 & player$Risk_Aversion == 0,  4,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_5  == 1 & player$Risk_Aversion == 0,  5,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_6  == 1 & player$Risk_Aversion == 0,  6,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_7  == 1 & player$Risk_Aversion == 0,  7,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_8  == 1 & player$Risk_Aversion == 0,  8,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_9  == 1 & player$Risk_Aversion == 0,  9,  player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Aversion_Choix_10 == 1 & player$Risk_Aversion == 0, 10, player$Risk_Aversion)
+player$Risk_Aversion <- ifelse(player$Risk_Aversion == 0, 10, player$Risk_Aversion)
+
+table(player$Risk_Aversion)
+
+player$Risk_Aversion2 <- 10 - (
+  player$Aversion_Choix_1 +
+  player$Aversion_Choix_2 +
+  player$Aversion_Choix_3 +
+  player$Aversion_Choix_4 +
+  player$Aversion_Choix_5 +
+  player$Aversion_Choix_6 +
+  player$Aversion_Choix_7 +
+  player$Aversion_Choix_8 +
+  player$Aversion_Choix_9 +
+  player$Aversion_Choix_10
+)
+
+table(player$Risk_Aversion2)
+```
+
+## Opinion and insurance exposure variables
+
+```{r opinion-vars}
+player$opinion_assurance <- player$Opinion_industrie_assurance / player$Opinion_industrie_telecom
+
+player$opinion_above_median <- as.integer(
+  player$opinion_assurance >= median(player$opinion_assurance, na.rm = TRUE)
+)
+
+## Robustness: absolute opinion variables
+player$opinion_abs_above_median <- as.integer(
+  player$Opinion_industrie_assurance >= median(player$Opinion_industrie_assurance, na.rm = TRUE)
+)
+
+table(player$opinion_abs_above_median)
+
+player$already_insured <- ifelse(
+  player$Assur_habitation == 1 |
+    player$Assur_sante == 1 |
+    player$Assur_epargne_retraite == 1 |
+    player$Assur_prev_deces_mix_education == 1,
+  1, 0
+)
+
+hist(player$opinion_assurance)
+table(player$opinion_above_median)
+table(player$already_insured)
+```
+
+## Round-level insurance indicator
+
+```{r insured-vars}
+player_round$insured <- ifelse(player_round$Choix_protection == 0, 0, 1)
+player_round[, full := as.integer(insured)]
+
+table(player_round$insured)
+```
+
+# Descriptive statistics
+
+## Helper functions
+
+```{r helpers}
+make_numeric_row <- function(dt, var, treat_var = "Traitement") {
+  x <- dt[[var]]
+  treat_levels <- sort(unique(dt[[treat_var]]))
+
+  overall_mean <- mean(x, na.rm = TRUE)
+  overall_sd   <- sd(x, na.rm = TRUE)
+
+  ok <- !is.na(x) & !is.na(dt[[treat_var]])
+  if (length(unique(dt[[treat_var]][ok])) > 1) {
+    pval <- kruskal.test(x[ok], dt[[treat_var]][ok])$p.value
+  } else {
+    pval <- NA_real_
+  }
+
+  out <- data.table(
+    Variable = var,
+    Overall = sprintf("%.1f (%.1f)", overall_mean, overall_sd),
+    p_value_KW = round(pval, 4),
+    N = sum(!is.na(x))
+  )
+
+  for (tr in treat_levels) {
+    out[[tr]] <- sprintf(
+      "%.1f (%.1f)",
+      mean(dt[get(treat_var) == tr, get(var)], na.rm = TRUE),
+      sd(dt[get(treat_var) == tr, get(var)], na.rm = TRUE)
+    )
+  }
+
+  cols <- c("Variable", treat_levels, "Overall", "p_value_KW", "N")
+  out[, ..cols]
+}
+
+make_categorical_block <- function(dt, var, treat_var = "Traitement") {
+  tab <- table(dt[[var]], dt[[treat_var]])
+  pct_global <- prop.table(rowSums(tab)) * 100
+  pct_by_trt <- prop.table(tab, margin = 2) * 100
+  p_value <- fisher.test(tab)$p.value
+  treat_levels <- colnames(tab)
+
+  out <- data.table(
+    Variable = var,
+    Modality = rownames(tab),
+    Overall = round(pct_global, 1)
+  )
+
+  for (tr in treat_levels) {
+    out[[tr]] <- round(pct_by_trt[, tr], 1)
+  }
+
+  out[, p_value_Fisher := ""]
+  out[1, p_value_Fisher := round(p_value, 4)]
+
+  cols <- c("Variable", "Modality", treat_levels, "Overall", "p_value_Fisher")
+  out[, ..cols]
+}
+
+extract_coeftest_dt <- function(model, cluster_formula) {
+  vc <- sandwich::vcovCL(model, cluster = cluster_formula)
+  ct <- lmtest::coeftest(model, vcov. = vc)
+  out <- data.table(
+    term = rownames(ct),
+    estimate = ct[, 1],
+    std_error = ct[, 2],
+    z_value = ct[, 3],
+    p_value = ct[, 4]
+  )
+  out[, estimate := round(estimate, 2)]
+  out[, std_error := round(std_error, 2)]
+  out[, z_value := round(z_value, 2)]
+  out[, p_value := round(p_value, 4)]
+  out
+}
+
+extract_bootstrap_dt <- function(model, cluster_var = "session.code", B = 9999) {
+  
+  # Conserver estimates et SE du modèle original
+  vc <- sandwich::vcovCL(model, cluster = as.formula(paste0("~", cluster_var)))
+  ct <- lmtest::coeftest(model, vcov. = vc)
+  terms <- rownames(ct)
+  
+  # Wild cluster bootstrap pour chaque coefficient (sauf intercept)
+  boot_pvals <- sapply(terms, function(v) {
+    if (v == "(Intercept)") return(NA_real_)
+    tryCatch({
+      bt <- fwildclusterboot::boottest(
+        model,
+        clustid  = as.formula(paste0("~", cluster_var)),
+        param    = v,
+        B        = B,
+        type     = "webb",
+        conf_int = FALSE
+      )
+      bt$p_val
+    }, error = function(e) NA_real_)
+  })
+  
+  data.table(
+    term      = terms,
+    estimate  = round(ct[, 1], 2),
+    std_error = round(ct[, 2], 2),
+    z_value   = round(ct[, 3], 2),
+    p_value   = round(boot_pvals, 4)
+  )
+}
+```
+
+## Numerical variables
+
+```{r descriptive-numeric}
+player_dt <- as.data.table(player)
+
+num_vars <- c(
+  "Nb_enfant",
+  "Opinion_industrie_assurance",
+  "Opinion_industrie_banques",
+  "Opinion_industrie_telecom",
+  "Age",
+  "Pref_temp",
+  "Risk_Aversion2",
+  "opinion_assurance"
+)
+
+summary_num <- rbindlist(
+  lapply(num_vars, function(v) make_numeric_row(player_dt, v)),
+  fill = TRUE
+)
+
+kable(summary_num, caption = "Descriptive statistics for numerical variables by treatment")
+```
+
+## Categorical variables
+
+```{r regrouping-cats}
+player$Taille_menage2 <- ifelse(player$Taille_menage %in% c("Entre 0 et 5"), "<=5", ">5")
+
+player$revenu_mensuel2 <- ifelse(
+  player$revenu_mensuel %in% c("0 a 720 000 FCFA"),
+  "<=720 000 FCFA",
+  ">720 000 FCFA"
+)
+
+player$Education2 <- ifelse(
+  player$Education %in% c("Deuxieme cycle (Master, Doctorat)"),
+  "Master or PhD",
+  "Bachelor or less"
+)
+
+table(player$Taille_menage2)
+table(player$revenu_mensuel2)
+table(player$Education2)
+```
+
+```{r descriptive-categorical}
+player_dt <- as.data.table(player)
+
+cat_vars <- c(
+  "Statut_matrimonial",
+  "Catego_socio2",
+  "Education2",
+  "Genre",
+  "revenu_mensuel2",
+  "Assur_habitation",
+  "Assur_sante",
+  "Assur_epargne_retraite",
+  "Assur_prev_deces_mix_education",
+  "Taille_menage2",
+  "already_insured"
+)
+
+summary_cat <- rbindlist(
+  lapply(cat_vars, function(v) make_categorical_block(player_dt, v)),
+  fill = TRUE
+)
+
+kable(summary_cat, caption = "Descriptive statistics for categorical variables by treatment")
+```
+
+# Merge participant-level and round-level data
+
+```{r merge-data}
+player_round <- merge(player, player_round, by = "player_id", all = TRUE)
+
+table(player$session.label)
+table(player$Traitement)
+```
+
+# Distribution of protection choices by treatment
+
+```{r choice-distribution}
+choice_dist <- round(
+  prop.table(table(player_round$Traitement, player_round$Choix_protection), 1) * 100,
+  1
+)
+
+kable(as.data.frame.matrix(choice_dist), caption = "Distribution of protection choices by treatment (row percentages)")
+```
+
+# Econometric analysis
+
+## Table 3 in the manuscript: Insurance subscription in Insurance vs. Insurance Decontextualized
+
+### Model 1: without interaction
+
+```{r model-1}
+player_round_I_ID <- subset(player_round, Traitement %in% c("Assurance", "Non assurance"))
+player_round_I_ID[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+
+m1 <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID
+)
+
+res_m1 <- extract_coeftest_dt(m1, ~ player_id + session.code)
+kable(res_m1, caption = "Model 1. Insurance subscription, Insurance vs. Insurance Decontextualized")
+
+set.seed(2)
+res_boot_m1 <- extract_bootstrap_dt(m1, cluster_var = "session.code", B = 9999)
+kable(res_boot_m1, caption = "Model 1. Insurance subscription, Insurance vs. Insurance Decontextualized with  fwildclusterboot procedure")
+```
+
+### Model 2: with interaction
+
+```{r model-2}
+player_round_I_ID <- subset(player_round, Traitement %in% c("Assurance", "Non assurance"))
+player_round_I_ID[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ID$insured <- ifelse(player_round_I_ID$Choix_protection == 0, 0, 1)
+player_round_I_ID[, full := as.integer(insured)]
+
+m2 <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement * opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID
+)
+
+res_m2 <- extract_coeftest_dt(m2, ~ player_id + session.code)
+kable(res_m2, caption = "Model 2. Insurance subscription with treatment-opinion interaction")
+
+set.seed(2)
+res_boot_m2 <- extract_bootstrap_dt(m2, cluster_var = "session.code", B = 9999)
+kable(res_boot_m2, caption = "Model 2. Insurance subscription with treatment-opinion interaction with  fwildclusterboot procedure")
+```
+
+### Additional model: Insurance treatment only
+
+```{r model-I-only}
+player_round_I <- subset(player_round, Traitement %in% c("Assurance"))
+player_round_I$insured <- ifelse(player_round_I$Choix_protection == 0, 0, 1)
+
+m_I_only <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I
+)
+
+res_m_I_only <- extract_coeftest_dt(m_I_only, ~ player_id + session.code)
+kable(res_m_I_only, caption = "Additional model. Insurance treatment only")
+
+set.seed(2)
+res_boot_m_I_only <- extract_bootstrap_dt(m_I_only, cluster_var = "session.code", B = 9999)
+kable(res_boot_m_I_only, caption = "Additional model. Insurance treatment only with  fwildclusterboot procedure")
+```
+
+### Additional model: Insurance Decontextualized treatment only
+
+```{r model-ID-only}
+player_round_ID <- subset(player_round, Traitement %in% c("Non assurance"))
+player_round_ID$insured <- ifelse(player_round_ID$Choix_protection == 0, 0, 1)
+player_round_ID[, full := as.integer(insured)]
+
+m_ID_only <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_ID
+)
+
+res_m_ID_only <- extract_coeftest_dt(m_ID_only, ~ player_id + session.code)
+kable(res_m_ID_only, caption = "Additional model. Insurance Decontextualized treatment only")
+
+set.seed(2)
+res_boot_m_ID_only <- extract_bootstrap_dt(m_ID_only, cluster_var = "session.code", B = 9999)
+kable(res_boot_m_ID_only, caption = "Additional model. Insurance Decontextualized treatment only with  fwildclusterboot procedure")
+
+```
+
+### Alternative trust proxy: already insured
+
+```{r model-alternative-trust}
+player_round_I_ID <- subset(player_round, Traitement %in% c("Assurance", "Non assurance"))
+player_round_I_ID[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ID$insured <- ifelse(player_round_I_ID$Choix_protection == 0, 0, 1)
+player_round_I_ID[, full := as.integer(insured)]
+
+m_alt_trust <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + already_insured +
+    Traitement * already_insured,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID
+)
+
+res_m_alt_trust <- extract_coeftest_dt(m_alt_trust, ~ player_id + session.code)
+kable(res_m_alt_trust, caption = "Additional model. Insurance subscription using prior insurance ownership as a proxy")
+
+set.seed(2)
+res_boot_m_alt_trust <- extract_bootstrap_dt(m_alt_trust, cluster_var = "session.code", B = 9999)
+kable(res_boot_m_alt_trust, caption = "Additional model. Insurance subscription using prior insurance ownership as a proxy, with fwildclusterboot procedure")
+```
+
+## Table 4 in the manuscript: Coverage level among those who subscribe, Insurance vs. Insurance Decontextualized
+
+### Model 3: without interaction
+
+```{r model-3}
+player_round_I_ID_ins <- subset(
+  player_round,
+  Traitement %in% c("Assurance", "Non assurance") & insured == 1
+)
+
+# Création de la variable insured
+#player_round_I_ID_ins$insured <- ifelse(player_round_I_ID_ins$Choix_protection == 0, 0, 1)
+
+#player_round_I_ID_ins <- subset(
+#  player_round_I_ID_ins,
+#  insured == 1 
+#)
+#& insured == 1
+
+player_round_I_ID_ins[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ID_ins[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+# Dans model-3 (après la ligne factor)
+
+player_round_I_ID_ins$Choix_protection_factor_num<-ifelse(player_round_I_ID_ins$Choix_protection_factor==1,1,0)
+#player_round_I_ID_ins$Choix_protection_factor_num<-ifelse(player_round_I_ID_ins$Choix_protection==1,1,0)
+#table(player_round_I_ID_ins$Choix_protection_factor_num)
+
+table(player_round_I_ID_ins$Choix_protection_factor)
+
+table(player_round_I_ID_ins$Choix_protection_factor_num)
+
+
+m3 <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_ins
+)
+
+res_m3 <- extract_coeftest_dt(m3, ~ player_id + session.code)
+kable(res_m3, caption = "Model 3. Coverage level conditional on subscription, without interaction")
+
+set.seed(2)
+res_boot_m3 <- extract_bootstrap_dt(m3, cluster_var = "session.code", B = 9999)
+kable(res_boot_m3, caption = "Model 3. Coverage level conditional on subscription, without interaction, with  fwildclusterboot procedure")
+
+```
+
+### Model 4: with interaction
+
+```{r model-4}
+m4 <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement * opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_ins
+)
+
+res_m4 <- extract_coeftest_dt(m4, ~ player_id + session.code)
+kable(res_m4, caption = "Model 4. Coverage level conditional on subscription, with interaction")
+      
+set.seed(2)
+res_boot_m4 <- extract_bootstrap_dt(m4, cluster_var = "session.code", B = 9999)
+kable(res_boot_m4, caption = "Model 4. Coverage level conditional on subscription, without interaction, with  fwildclusterboot procedure")
+
+
+```
+
+### Additional model: coverage choice in Insurance treatment only
+
+```{r model-I-coverage-only}
+player_round_I_ins <- subset(
+  player_round,
+  Traitement %in% c("Assurance") & insured == 1
+)
+
+player_round_I_ins[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ins[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+
+m_I_cov_only <- glm(
+  Choix_protection_factor ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_ins
+)
+
+res_m_I_cov_only <- extract_coeftest_dt(m_I_cov_only, ~ player_id + session.code)
+kable(res_m_I_cov_only, caption = "Additional model. Coverage level in Insurance treatment only")
+
+
+```
+
+### Additional model: coverage choice in Insurance Decontextualized treatment only
+
+```{r model-ID-coverage-only}
+player_round_ID_ins <- subset(
+  player_round,
+  Traitement %in% c("Non assurance") & insured == 1
+)
+
+player_round_ID_ins[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_ID_ins[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+
+m_ID_cov_only <- glm(
+  Choix_protection_factor ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_ID_ins
+)
+
+res_m_ID_cov_only <- extract_coeftest_dt(m_ID_cov_only, ~ player_id + session.code)
+kable(res_m_ID_cov_only, caption = "Additional model. Coverage level in Insurance Decontextualized treatment only")
+
+
+```
+
+## Table 5 in the manuscript: Coverage level among those who subscribe, Insurance vs. Compulsory Insurance
+
+### Model 5: without interaction
+
+```{r model-5}
+player_round_I_CI_ins <- subset(
+  player_round,
+  Traitement %in% c("Assurance", "Assurance obligatoire") & insured == 1
+)
+
+player_round_I_CI_ins[, Traitement := factor(Traitement, levels = c("Assurance", "Assurance obligatoire"))]
+player_round_I_CI_ins[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+player_round_I_CI_ins$Choix_protection_factor_num<-ifelse(player_round_I_CI_ins$Choix_protection_factor==1,1,0)
+
+table(player_round_I_CI_ins$Choix_protection_factor)
+table(player_round_I_CI_ins$Choix_protection_factor_num)
+
+
+m5 <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_CI_ins
+)
+
+res_m5 <- extract_coeftest_dt(m5, ~ player_id + session.code)
+kable(res_m5, caption = "Model 5. Coverage level, Insurance vs. Compulsory Insurance, without interaction")
+
+set.seed(2)
+res_boot_m5 <- extract_bootstrap_dt(m5, cluster_var = "session.code", B = 9999)
+kable(res_boot_m5, caption = "Model 5. Coverage level, Insurance vs. Compulsory Insurance, without interaction, with  fwildclusterboot procedure")
+
+
+```
+
+### Model 6: with interaction
+
+```{r model-6}
+m6 <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median +
+    Traitement * opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_CI_ins
+)
+
+res_m6 <- extract_coeftest_dt(m6, ~ player_id + session.code)
+kable(res_m6, caption = "Model 6. Coverage level, Insurance vs. Compulsory Insurance, with interaction")
+
+set.seed(2)
+res_boot_m6 <- extract_bootstrap_dt(m6, cluster_var = "session.code", B = 9999)
+kable(res_boot_m6, caption = "Model 6. Coverage level, Insurance vs. Compulsory Insurance, with interaction with  fwildclusterboot procedure")
+```
+
+### Additional model: Compulsory Insurance treatment only
+
+```{r model-CI-only}
+player_round_CI_ins <- subset(
+  player_round,
+  Traitement %in% c("Assurance obligatoire") & insured == 1
+)
+
+player_round_CI_ins[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_CI_ins[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+
+m_CI_only <- glm(
+  Choix_protection_factor ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_CI_ins
+)
+
+res_m_CI_only <- extract_coeftest_dt(m_CI_only, ~ player_id + session.code)
+kable(res_m_CI_only, caption = "Additional model. Coverage level in Compulsory Insurance only")
+
+
+```
+
+# Compact manuscript-style regression tables
+
+## Table 3 style summary
+
+```{r table3-style}
+table3_style <- merge(
+  res_m1[, .(term, Model_1 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  res_m2[, .(term, Model_2 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  by = "term",
+  all = TRUE
+)
+
+kable(table3_style, caption = "Manuscript-style summary for Table 3")
+```
+
+## Table 4 style summary
+
+```{r table4-style}
+table4_style <- merge(
+  res_m3[, .(term, Model_3 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  res_m4[, .(term, Model_4 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  by = "term",
+  all = TRUE
+)
+
+kable(table4_style, caption = "Manuscript-style summary for Table 4")
+```
+
+## Table 5 style summary
+
+```{r table5-style}
+table5_style <- merge(
+  res_m5[, .(term, Model_5 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  res_m6[, .(term, Model_6 = sprintf("%.2f (%.2f)", estimate, std_error))],
+  by = "term",
+  all = TRUE
+)
+
+kable(table5_style, caption = "Manuscript-style summary for Table 5")
+```
+
+
+```{r}
+## ── ROBUSTNESS : Insurance Opinion absolue binaire (above/below median) ────────────────
+
+# ── Table 3 : I vs ID — souscription ─────────────────────────────────────────
+
+player_round_I_ID_rob <- subset(player_round, Traitement %in% c("Assurance", "Non assurance"))
+player_round_I_ID_rob[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ID_rob$insured <- ifelse(player_round_I_ID_rob$Choix_protection == 0, 0, 1)
+
+# M1 robustness : sans interaction
+m1_rob <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_rob
+)
+set.seed(2)
+res_m1_rob_boot <- extract_bootstrap_dt(m1_rob, cluster_var = "session.code", B = 9999)
+
+# M2 robustness : avec interaction
+m2_rob <- glm(
+  insured ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement * opinion_abs_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_rob
+)
+set.seed(2)
+res_m2_rob_boot <- extract_bootstrap_dt(m2_rob, cluster_var = "session.code", B = 9999)
+
+# ── Table 4 : I vs ID — niveau de couverture (souscripteurs) ─────────────────
+
+player_round_I_ID_ins_rob <- subset(
+  player_round,
+  Traitement %in% c("Assurance", "Non assurance") & insured == 1
+)
+player_round_I_ID_ins_rob[, Traitement := factor(Traitement, levels = c("Assurance", "Non assurance"))]
+player_round_I_ID_ins_rob[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+player_round_I_ID_ins_rob$Choix_protection_factor_num<-ifelse(player_round_I_ID_ins_rob$Choix_protection_factor==1,1,0)
+# M3 robustness : sans interaction
+m3_rob <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_ins_rob
+)
+
+set.seed(2)
+res_m3_rob_boot <- extract_bootstrap_dt(m3_rob, cluster_var = "session.code", B = 9999)
+
+# M4 robustness : avec interaction
+m4_rob <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement * opinion_abs_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_ID_ins_rob
+)
+
+set.seed(2)
+res_m4_rob_boot <- extract_bootstrap_dt(m4_rob, cluster_var = "session.code", B = 9999)
+
+# ── Table 5 : I vs CI — niveau de couverture (souscripteurs) ─────────────────
+
+player_round_I_CI_ins_rob <- subset(
+  player_round,
+  Traitement %in% c("Assurance", "Assurance obligatoire") & insured == 1
+)
+player_round_I_CI_ins_rob[, Traitement := factor(Traitement, levels = c("Assurance", "Assurance obligatoire"))]
+player_round_I_CI_ins_rob[, Choix_protection_factor := factor(Choix_protection, levels = c("0.5", "1"))]
+
+player_round_I_CI_ins_rob$Choix_protection_factor_num<-ifelse(player_round_I_CI_ins_rob$Choix_protection_factor==1,1,0)
+
+# M5 robustness : sans interaction
+m5_rob <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement,
+  family = binomial(link = "logit"),
+  data = player_round_I_CI_ins_rob
+)
+
+set.seed(2)
+res_m5_rob_boot <- extract_bootstrap_dt(m5_rob, cluster_var = "session.code", B = 9999)
+
+# M6 robustness : avec interaction
+m6_rob <- glm(
+  Choix_protection_factor_num ~ Proba_perte + Taux_perte + Marge_protection + round +
+    Risk_Aversion2 + opinion_abs_above_median +
+    Traitement * opinion_abs_above_median,
+  family = binomial(link = "logit"),
+  data = player_round_I_CI_ins_rob
+)
+
+set.seed(2)
+res_m6_rob_boot <- extract_bootstrap_dt(m6_rob, cluster_var = "session.code", B = 9999)
+
+# ── Tableaux récapitulatifs ───────────────────────────────────────────────────
+
+fmt <- function(res) res[, .(term, result = sprintf("%.2f (%.2f) [p=%.3f]", estimate, std_error, p_value))]
+
+kable(
+  Reduce(function(a, b) merge(a, b, by = "term", all = TRUE),
+         list(fmt(res_m1_rob_boot), fmt(res_m2_rob_boot))),
+  col.names = c("Term", "M1-rob", "M2-rob"),
+  caption = "Robustness — Table 3: absolute binary opinion (I vs ID),with  fwildclusterboot procedure"
+)
+
+kable(
+  Reduce(function(a, b) merge(a, b, by = "term", all = TRUE),
+         list(fmt(res_m3_rob_boot), fmt(res_m4_rob_boot))),
+  col.names = c("Term", "M3-rob", "M4-rob"),
+  caption = "Robustness — Table 4: absolute binary opinion (I vs ID, insured),with  fwildclusterboot procedure"
+)
+
+kable(
+  Reduce(function(a, b) merge(a, b, by = "term", all = TRUE),
+         list(fmt(res_m5_rob_boot), fmt(res_m6_rob_boot))),
+  col.names = c("Term", "M5-rob", "M6-rob"),
+  caption = "Robustness — Table 5: absolute binary opinion (I vs CI, insured), with  fwildclusterboot procedure"
+)
+
+```
+
+# Reproducibility notes
+
+This R Markdown file follows the original analysis script and reproduces the main statistical objects used in the paper:
+
+- construction of time preference and risk aversion variables
+- construction of insurance opinion and prior insurance indicators
+- descriptive statistics by treatment
+- distribution of coverage choices across treatments
+- logistic regressions for subscription decisions
+- logistic regressions for coverage-level decisions among insured participants
+- additional treatment-specific and robustness regressions included in the original script
+- wild cluster bootstrap was not performed for the three single-treatment coverage models due to the small number of session clusters
+- For robustness check we additionaly run model 1 to 6 with an alternative absolute opinion on insurance industrie: 
+
+Because this file is designed for supplementary material, the code is intentionally explicit and keeps the original logic of the analysis as closely as possible.
